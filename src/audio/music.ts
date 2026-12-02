@@ -1,4 +1,5 @@
 import { MISTAKE_NOTE, PROGRESSION, noteForLetter } from '../music/theory'
+import { transpose } from '../music/harmony'
 import { SONG_BY_ID } from '../songs/library'
 import { useMusic } from '../store/music'
 import { useSettings } from '../store/settings'
@@ -30,28 +31,49 @@ export function playMistake(): void {
   if (useSettings.getState().mistakeSound) play(MISTAKE_NOTE, 0.22, 90)
 }
 
+/** Faster typing plays a little louder. */
+const velocityFor = (wpm: number) => clamp(0.5 + wpm / 250, 0.5, 0.9)
+
 /**
- * A correct letter plays a note: the next note of the song when one is
- * playing, otherwise the letter's own note. A mistake plays a quiet low thud.
+ * One step of a song: every letter and space plays the next melody note.
+ * A wrong key still takes its place, as a wrong note: the key's own note for
+ * a piano key, otherwise a semitone off the melody note, so it clashes.
  */
-export function onKeystroke(char: string, correct: boolean, wpm: number): void {
+export function playSongStep(correct: boolean, wpm: number, wrongNote?: string): void {
+  const song = playingSong()
+  if (!song) return
+  const { melodyStep, notesPlayed, patch } = useSongs.getState()
+  // The melody loops if the text is longer than the tune.
+  const melodyNote = song.melody[melodyStep % song.melody.length]
+  patch({ melodyStep: melodyStep + 1, notesPlayed: notesPlayed + 1 })
+  if (correct) play(melodyNote, velocityFor(wpm), NOTE_MS)
+  else play(wrongNote ?? transpose(melodyNote, 1), 0.5, NOTE_MS)
+}
+
+/** Backspace in a song: the melody steps back with the letter, so retyping it plays the same note. */
+export function stepSongBack(): void {
+  if (!playingSong()) return
+  const { melodyStep, notesPlayed, patch } = useSongs.getState()
+  patch({ melodyStep: Math.max(0, melodyStep - 1), notesPlayed: Math.max(0, notesPlayed - 1) })
+}
+
+/**
+ * A letter in free play: a correct one plays the letter's own note, a mistake
+ * plays a quiet low thud. In a song it plays the next song step, and a letter
+ * refused by Practice plays the thud while the song waits.
+ */
+export function onKeystroke(char: string, correct: boolean, wpm: number, rejected = false, wrongNote?: string): void {
+  if (playingSong()) {
+    if (rejected) playMistake()
+    else playSongStep(correct, wpm, wrongNote)
+    return
+  }
   if (!correct) {
     playMistake()
     return
   }
-  const letterNote = noteForLetter(char)
-  if (!letterNote) return
-
-  const song = playingSong()
-  let note = letterNote
-  if (song) {
-    const { melodyStep, notesPlayed, patch } = useSongs.getState()
-    // The melody loops if the text is longer than the tune.
-    note = song.melody[melodyStep % song.melody.length]
-    patch({ melodyStep: melodyStep + 1, notesPlayed: notesPlayed + 1 })
-  }
-  // Faster typing plays a little louder.
-  play(note, clamp(0.5 + wpm / 250, 0.5, 0.9), NOTE_MS)
+  const note = noteForLetter(char)
+  if (note) play(note, velocityFor(wpm), NOTE_MS)
 }
 
 /**

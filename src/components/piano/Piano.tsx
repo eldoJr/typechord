@@ -154,6 +154,8 @@ export function Piano({ onNoteOn, onNoteOff, labels = 'c' }: PianoProps) {
           </div>
         ))}
       </div>
+      {/* The key slip below the keys, like the front of a real keyboard. */}
+      <div className="piano__front" aria-hidden />
     </div>
   )
 }

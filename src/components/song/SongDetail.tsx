@@ -4,7 +4,6 @@ import type { Song } from '../../songs/library'
 import { closeSong, demoSeconds, firstChordName, setMode, songWordCount, startSong } from '../../songs/session'
 import { useSettings } from '../../store/settings'
 import { useSongs, type SongMode } from '../../store/songs'
-import { SwitchRow } from '../header/controls'
 import { MelodyContour } from './MelodyContour'
 import { SongCover } from './SongCover'
 
@@ -83,9 +82,22 @@ export function SongDetail({ song }: { song: Song }) {
       </div>
 
       <div className="song-detail__side">
-        <p className="eyebrow" id="mode-label">
-          Mode
-        </p>
+        <div className="song-detail__side-head">
+          <p className="eyebrow" id="mode-label">
+            Mode
+          </p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={backingPad}
+            className="pad-toggle"
+            title={`Warm pad: holds the harmony behind the melody, starting on ${firstChordName(song)}`}
+            onClick={() => setSettings({ backingPad: !backingPad })}
+          >
+            <span className="pad-toggle__dot" aria-hidden />
+            Warm pad
+          </button>
+        </div>
         <div className="modes" role="radiogroup" aria-labelledby="mode-label">
           {MODES.map((m, i) => (
             <button
@@ -110,15 +122,6 @@ export function SongDetail({ song }: { song: Song }) {
               <span className="mode__check" aria-hidden />
             </button>
           ))}
-        </div>
-
-        <div className="song-detail__backing">
-          <SwitchRow
-            label="Warm pad backing"
-            description={`Holds the harmony behind the melody, starting on ${firstChordName(song)}`}
-            checked={backingPad}
-            onChange={(on) => setSettings({ backingPad: on })}
-          />
         </div>
 
         <div className="song-detail__actions">

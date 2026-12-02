@@ -1,11 +1,20 @@
 import { noteOff, noteOn, previewNote, setBacking, stopBacking } from '../audio/engine'
 import { playMistake, resetMusic } from '../audio/music'
-import { chordName, harmonize, NOTES_PER_CHORD, voicing, type Chord } from '../music/harmony'
+import {
+  cadence,
+  chordName,
+  detectKey,
+  harmonize,
+  NOTES_PER_CHORD,
+  parseKey,
+  voicing,
+  type Chord,
+} from '../music/harmony'
 import { useSettings } from '../store/settings'
 import { usePiano } from '../store/piano'
 import { useSongs, type SongMode } from '../store/songs'
 import { useTyping } from '../store/typing'
-import { submitWord, typeChar } from '../typing/input'
+import { typeChar, typeSpace } from '../typing/input'
 import { generateWords } from '../typing/words'
 import { SONG_BY_ID, type Song } from './library'
 
@@ -65,6 +74,7 @@ let demoTimer = 0
 function stopDemo(): void {
   window.clearTimeout(demoTimer)
   demoTimer = 0
+  stopEnding()
 }
 
 function resetCounters() {
@@ -105,7 +115,8 @@ export function startSong(): void {
   useSongs.getState().patch({
     status: 'playing',
     ...resetCounters(),
-    totalNotes: words.join('').length,
+    // Every letter and every space between words is a note.
+    totalNotes: words.join(' ').length,
     startedAt: performance.now(),
   })
   useSongs.getState().addHistory(song.id)
@@ -119,10 +130,80 @@ export function backToDetails(): void {
   useSongs.getState().patch({ status: 'ready', ...resetCounters() })
 }
 
-/** Called when the last word is done. */
+/** Called when the last word is done: the ending plays, then the results show. */
 export function finishSong(): void {
+  const song = currentSong()
   stopDemo()
+  if (song) playEnding(song)
   useSongs.getState().patch({ status: 'finished', finishedAt: performance.now() })
+}
+
+// ---------- Ending ----------
+
+/** A breath after the last melody note before the final chord. */
+const ENDING_DELAY_MS = 420
+/** Gap between the notes of the rolled chord, low to high. Slows slightly towards the top. */
+const ROLL_STEP_MS = 55
+/** How long the final chord is held before the keys are let go. */
+const ENDING_HOLD_MS = 4200
+
+let endingTimers: number[] = []
+let endingActive = false
+/** Final-chord notes currently held, so an interrupted ending can let them go. */
+const endingHeld = new Set<string>()
+
+function stopEnding(): void {
+  endingTimers.forEach((t) => window.clearTimeout(t))
+  endingTimers = []
+  endingActive = false
+  endingHeld.forEach((note) => noteOff(note))
+  endingHeld.clear()
+}
+
+function songKey(song: Song): Chord {
+  return (song.key && parseKey(song.key)) || detectKey(song.melody)
+}
+
+/**
+ * A pianist's ending: a breath, then the home chord rolled from the low bass
+ * up to the home note on top, played softly at the bottom and fuller at the
+ * top, held long and let go. The pad resolves to the same chord and fades.
+ */
+function playEnding(song: Song): void {
+  const key = songKey(song)
+  const { melodyStep } = useSongs.getState()
+  const last = song.melody[(melodyStep - 1 + song.melody.length) % song.melody.length]
+  const notes = cadence(key, last)
+
+  endingActive = true
+  const at = (ms: number, fn: () => void) => endingTimers.push(window.setTimeout(fn, ms))
+
+  // The pad moves to the home chord right away, under the breath.
+  if (useSettings.getState().backingPad) {
+    padChord = -2
+    setBacking(voicing(key))
+    useSongs.getState().patch({ harmony: chordName(key) })
+  }
+
+  notes.forEach((note, i) => {
+    // A slight ritardando through the roll, and a gentle swell to the top note.
+    const start = ENDING_DELAY_MS + i * ROLL_STEP_MS + i * i * 4
+    const velocity = 0.42 + (i / (notes.length - 1)) * 0.3
+    at(start, () => {
+      endingHeld.add(note)
+      noteOn(note, velocity)
+    })
+    at(ENDING_DELAY_MS + ENDING_HOLD_MS, () => {
+      if (endingHeld.delete(note)) noteOff(note)
+    })
+  })
+
+  // Let the pad fade with the piano's release.
+  at(ENDING_DELAY_MS + ENDING_HOLD_MS - 600, () => {
+    endingActive = false
+    stopBacking()
+    padChord = -1
+  })
 }
 
 export function toggleDemoPause(): void {
@@ -156,7 +237,7 @@ function demoStep(): void {
     typeChar(word[typed.length])
     demoTimer = window.setTimeout(demoStep, DEMO_LETTER_MS)
   } else {
-    submitWord()
+    typeSpace()
     demoTimer = window.setTimeout(demoStep, DEMO_WORD_GAP_MS)
   }
 }
@@ -164,11 +245,11 @@ function demoStep(): void {
 // ---------- What comes next ----------
 
 interface Expected {
-  /** The letter to type next. */
+  /** The key to type next: a letter, or a space between words. */
   char: string
   /** The melody note it will play. */
   note: string
-  /** The current word is complete, so the next letter starts a new word. */
+  /** The current word is complete, so a space comes next. */
   atWordEnd: boolean
 }
 
@@ -179,8 +260,9 @@ export function expected(): Expected | null {
   const word = words[wordIndex]
   if (word === undefined) return null
   const atWordEnd = typed.length >= word.length
-  const char = atWordEnd ? words[wordIndex + 1]?.[0] : word[typed.length]
-  if (!char) return null
+  // The last word ends the song on its last letter, with no space after it.
+  if (atWordEnd && wordIndex >= words.length - 1) return null
+  const char = atWordEnd ? ' ' : word[typed.length]
   const { melodyStep } = useSongs.getState()
   return { char, note: song.melody[melodyStep % song.melody.length], atWordEnd }
 }
@@ -216,6 +298,9 @@ function syncBacking(): void {
   const { status, melodyStep } = useSongs.getState()
   const enabled = useSettings.getState().backingPad
 
+  // The ending holds the pad on the home chord; it stops the pad itself.
+  if (endingActive && status === 'finished') return
+
   if (!song || status !== 'playing' || !enabled) {
     if (padChord !== -1) stopBacking()
     padChord = -1
@@ -243,21 +328,30 @@ export function firstChordName(song: Song): string {
 const sounding = new Map<string, number>()
 
 /**
- * Piano key presses. In Practice the piano is an input: the right key types
- * the next letter, a wrong key is refused. Otherwise keys just play.
+ * Piano key presses. In Play Along and Practice the piano is an input: the
+ * hinted key types the next letter or space. Another key is refused in
+ * Practice, and in Play Along it takes the place as a wrong note. Otherwise
+ * keys just play.
  */
 export function pianoNoteOn(note: string, velocity: number): void {
   const { currentId, status, mode } = useSongs.getState()
-  if (currentId && status === 'playing' && mode === 'practice') {
+  if (currentId && status === 'playing' && mode !== 'demo') {
     const next = expected()
     if (!next) return
     if (note === next.note) {
-      if (next.atWordEnd) submitWord()
-      typeChar(next.char)
-    } else {
+      if (next.atWordEnd) typeSpace()
+      else typeChar(next.char)
+      return
+    }
+    usePiano.getState().flashWrong(note)
+    if (mode === 'practice') {
       useTyping.getState().reject()
-      usePiano.getState().flashWrong(note)
       playMistake()
+    } else if (next.atWordEnd) {
+      typeSpace(note)
+    } else {
+      // Any character other than the expected letter counts as a wrong one.
+      typeChar('?', note)
     }
     return
   }

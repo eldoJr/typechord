@@ -1,29 +1,73 @@
-import { onKeystroke, onWordComplete, resetMusic } from '../audio/music'
-import {
-  acceptsUserTyping,
-  backToDetails,
-  closeSong,
-  finishSong,
-  startSong,
-  toggleDemoPause,
-} from '../songs/session'
+import { onKeystroke, onWordComplete, playMistake, playSongStep, resetMusic, stepSongBack } from '../audio/music'
+import { acceptsUserTyping, backToDetails, closeSong, finishSong, startSong, toggleDemoPause } from '../songs/session'
 import { useSongs } from '../store/songs'
 import { useTyping } from '../store/typing'
 
-/** Glues typing state to the music engine and the song session. */
+const songRunning = () => {
+  const { currentId, status } = useSongs.getState()
+  return currentId !== null && status === 'playing'
+}
 
-export function typeChar(char: string): void {
+/**
+ * Glues typing state to the music engine and the song session. `wrongNote`
+ * is the piano key that was played, when a wrong piano key typed this.
+ */
+export function typeChar(char: string, wrongNote?: string): void {
   const typing = useTyping.getState()
+  const word = typing.words[typing.wordIndex]
+  // In a song, a letter where the space belongs is a wrong space.
+  if (songRunning() && word !== undefined && typing.typed.length >= word.length) {
+    wrongSpace(wrongNote)
+    return
+  }
   const result = typing.type(char)
   if (!result) return
-  onKeystroke(char, result.correct, result.wpm)
+  onKeystroke(char, result.correct, result.wpm, result.rejected, wrongNote)
 
   // A song ends on its last letter, with no Space needed.
   const after = useTyping.getState()
-  const word = after.words[after.wordIndex]
-  if (after.finite && after.wordIndex === after.words.length - 1 && after.typed.length === word.length) {
+  const current = after.words[after.wordIndex]
+  if (after.finite && after.wordIndex === after.words.length - 1 && after.typed.length === current.length) {
     submitWord()
   }
+}
+
+/**
+ * The Space key. In a song a space is a note too: at the end of a word it
+ * plays the next melody note and moves on; in the middle of a word it is a
+ * wrong letter. In free play it finishes the word.
+ */
+export function typeSpace(wrongNote?: string): void {
+  if (!songRunning()) {
+    submitWord()
+    return
+  }
+  const typing = useTyping.getState()
+  const word = typing.words[typing.wordIndex]
+  if (word === undefined) return
+  if (typing.typed.length < word.length) {
+    typeChar(' ', wrongNote)
+    return
+  }
+  if (wrongNote) {
+    wrongSpace(wrongNote)
+    return
+  }
+  playSongStep(true, typing.wpm)
+  submitWord()
+}
+
+/** A wrong key where a space belongs: refused in Practice, a wrong note in Play Along. */
+function wrongSpace(wrongNote?: string): void {
+  const typing = useTyping.getState()
+  if (typing.strict) {
+    typing.reject()
+    playMistake()
+    return
+  }
+  typing.miss()
+  playSongStep(false, typing.wpm, wrongNote)
+  submitWord()
 }
 
 export function submitWord(): void {
@@ -92,9 +136,10 @@ export function handleKeyDown(e: KeyboardEvent): boolean {
   if (e.key === 'Escape') {
     restart()
   } else if (e.key === 'Backspace') {
+    if (useTyping.getState().typed) stepSongBack()
     useTyping.getState().backspace()
   } else if (e.key === ' ') {
-    submitWord()
+    typeSpace()
   } else if (e.key.length === 1) {
     typeChar(e.key)
   } else {

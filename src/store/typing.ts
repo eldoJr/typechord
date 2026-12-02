@@ -69,6 +69,11 @@ interface TypingState {
   setCustomWords: (words: string[] | null, options?: SessionOptions) => void
   /** Counts a wrong input that is not a letter (a wrong piano key in strict mode). */
   reject: () => void
+  /**
+   * A wrong key where the space belongs (Play Along). It counts as a mistake and
+   * marks the word as flawed; the caller then finishes the word.
+   */
+  miss: () => void
 }
 
 const moreWords = (custom: string[] | null, count: number) => (custom ? repeatTo(custom, count) : generateWords(count))
@@ -130,6 +135,10 @@ export const useTyping = create<TypingState>((set, get) => ({
     })
   },
 
+  miss: () => {
+    const s = get()
+    set({ typed: `${s.typed} `, keystrokes: s.keystrokes + 1, streak: 0, startedAt: s.startedAt ?? performance.now() })
+  },
   backspace: () => {
     const { typed } = get()
     if (typed) set({ typed: typed.slice(0, -1) })

@@ -22,6 +22,8 @@ function midi(note: string): number {
 }
 
 const nameOf = (m: number) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`
+/** The note a number of semitones up (or down, if negative). */
+export const transpose = (note: string, semitones: number) => nameOf(midi(note) + semitones)
 
 // Krumhansl-Kessler key profiles: how strongly each scale degree implies a key.
 const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]

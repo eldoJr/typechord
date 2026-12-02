@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 import { acceptsUserTyping } from '../songs/session'
-import { submitWord, typeChar } from '../typing/input'
+import { typeChar, typeSpace } from '../typing/input'
 import { SONG_BY_ID } from '../songs/library'
 import { useSongs } from '../store/songs'
 import { useTyping } from '../store/typing'
@@ -59,7 +59,7 @@ export function TypingArea() {
             if (inputType === 'deleteContentBackward') useTyping.getState().backspace()
             else if (data) {
               for (const ch of data) {
-                if (ch === ' ') submitWord()
+                if (ch === ' ') typeSpace()
                 else typeChar(ch)
               }
             }
