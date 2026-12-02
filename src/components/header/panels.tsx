@@ -70,6 +70,12 @@ export function SettingsPanel() {
         onChange={(wordChords) => s.set({ wordChords })}
       />
       <SwitchRow
+        label="Warm pad behind songs"
+        description="A soft pad that holds the harmony while a song plays"
+        checked={s.backingPad}
+        onChange={(backingPad) => s.set({ backingPad })}
+      />
+      <SwitchRow
         label="Mistake sound"
         description="A quiet low note on a wrong key"
         checked={s.mistakeSound}

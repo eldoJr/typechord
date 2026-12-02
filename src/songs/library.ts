@@ -12,6 +12,11 @@ export interface Song {
   melody: string[]
   lyrics?: string
   isNew?: boolean
+  /**
+   * Key for the backing harmony, such as "D" or "Am". Only needed when the
+   * stored melody does not end on its home note, which throws off detection.
+   */
+  key?: string
   /** Cover color, used behind the portrait or genre icon. */
   hue: number
 }
@@ -80,6 +85,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'ave-maria-gounod',
+    key: 'C',
     title: 'Ave Maria',
     artist: 'Charles Gounod',
     hue: 220,
@@ -89,6 +95,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'ave-verum-corpus',
+    key: 'D',
     title: 'Ave Verum Corpus',
     artist: 'Wolfgang Amadeus Mozart',
     hue: 265,
@@ -147,6 +154,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'canon-in-d',
+    key: 'D',
     title: 'Canon in D',
     artist: 'Johann Pachelbel',
     hue: 200,
@@ -163,6 +171,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'gymnopedie',
+    key: 'D',
     title: 'Gymnopédie No. 1',
     artist: 'Erik Satie',
     hue: 180,
@@ -222,6 +231,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'jingle-bells',
+    key: 'C',
     title: 'Jingle Bells',
     artist: 'Christmas',
     hue: 350,

@@ -130,6 +130,8 @@
 
   .modes {
     display: grid;
+    /* Every mode card takes the height of the tallest, so they line up. */
+    grid-auto-rows: 1fr;
     gap: 0.35rem;
   }
   .mode {
@@ -209,6 +211,21 @@
     .mode[aria-checked="true"] & {
       border-color: var(--accent);
       border-width: 0.3rem;
+    }
+  }
+
+  .song-detail__backing {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--screen-border);
+    border-radius: 0.85rem;
+    background: oklch(1 0 0 / 0.02);
+
+    & .setting__label {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    & .setting__hint {
+      font-size: 0.7rem;
     }
   }
 

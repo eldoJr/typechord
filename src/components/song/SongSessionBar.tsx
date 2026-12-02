@@ -1,6 +1,7 @@
 import { ArrowLeft, Pause, Play, RotateCcw } from 'lucide-react'
 import type { Song } from '../../songs/library'
 import { backToDetails, startSong, toggleDemoPause } from '../../songs/session'
+import { useSettings } from '../../store/settings'
 import { useSongs } from '../../store/songs'
 import { useTyping } from '../../store/typing'
 import { SongCover } from './SongCover'
@@ -13,6 +14,8 @@ export function SongSessionBar({ song }: { song: Song }) {
   const status = useSongs((s) => s.status)
   const played = useSongs((s) => s.notesPlayed)
   const total = useSongs((s) => s.totalNotes)
+  const harmony = useSongs((s) => s.harmony)
+  const backingPad = useSettings((s) => s.backingPad)
   const wpm = useTyping((s) => s.wpm)
   const keystrokes = useTyping((s) => s.keystrokes)
   const correct = useTyping((s) => s.correctKeystrokes)
@@ -44,6 +47,15 @@ export function SongSessionBar({ song }: { song: Song }) {
             <span className="readout__unit">/ {total}</span>
           </dd>
         </div>
+        {backingPad && harmony && (
+          <div className="readout readout--chord">
+            <dt>Chord</dt>
+            {/* Keyed on the name so it re-animates on every change. */}
+            <dd key={harmony} className="chord-pill">
+              {harmony}
+            </dd>
+          </div>
+        )}
         {mode !== 'demo' && (
           <>
             <div className="readout">

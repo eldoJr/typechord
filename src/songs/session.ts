@@ -1,5 +1,7 @@
-import { noteOff, noteOn, previewNote } from '../audio/engine'
+import { noteOff, noteOn, previewNote, setBacking, stopBacking } from '../audio/engine'
 import { playMistake, resetMusic } from '../audio/music'
+import { chordName, harmonize, NOTES_PER_CHORD, voicing, type Chord } from '../music/harmony'
+import { useSettings } from '../store/settings'
 import { usePiano } from '../store/piano'
 import { useSongs, type SongMode } from '../store/songs'
 import { useTyping } from '../store/typing'
@@ -191,6 +193,49 @@ function syncHint(): void {
 }
 useSongs.subscribe(syncHint)
 useTyping.subscribe(syncHint)
+
+// ---------- Backing pad ----------
+
+/** Chords for the selected song, worked out once per song. */
+let harmony: { songId: string; chords: Chord[] } | null = null
+
+function chordsFor(song: Song): Chord[] {
+  if (harmony?.songId !== song.id) harmony = { songId: song.id, chords: harmonize(song.melody, song.key) }
+  return harmony.chords
+}
+
+let padChord = -1
+
+/**
+ * Keeps the pad on the chord for the melody's current place. It starts with
+ * Play Song (so it is already sounding before the first key) and fades out on
+ * pause, finish, or leaving the song.
+ */
+function syncBacking(): void {
+  const song = currentSong()
+  const { status, melodyStep } = useSongs.getState()
+  const enabled = useSettings.getState().backingPad
+
+  if (!song || status !== 'playing' || !enabled) {
+    if (padChord !== -1) stopBacking()
+    padChord = -1
+    return
+  }
+  const chords = chordsFor(song)
+  // The chord for the note about to play; the melody (and its chords) loop.
+  const index = Math.floor((melodyStep % song.melody.length) / NOTES_PER_CHORD) % chords.length
+  if (index === padChord) return
+  padChord = index
+  setBacking(voicing(chords[index]))
+  useSongs.getState().patch({ harmony: chordName(chords[index]) })
+}
+useSongs.subscribe(syncBacking)
+useSettings.subscribe(syncBacking)
+
+/** The first chord, for the song details before anything plays. */
+export function firstChordName(song: Song): string {
+  return chordName(chordsFor(song)[0])
+}
 
 // ---------- Piano input ----------
 

@@ -26,6 +26,8 @@ interface SongsState {
   totalNotes: number
   startedAt: number | null
   finishedAt: number | null
+  /** Name of the chord the backing harmony is on, such as "G" or "Am". */
+  harmony: string | null
   /** Played song ids, most recent first. */
   history: string[]
 
@@ -45,6 +47,7 @@ export const useSongs = create<SongsState>()(
       totalNotes: 0,
       startedAt: null,
       finishedAt: null,
+      harmony: null,
       history: [],
       setMode: (mode) => set({ mode }),
       patch: (patch) => set(patch),

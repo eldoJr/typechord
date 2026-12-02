@@ -1,8 +1,10 @@
 import { Headphones, Music, Play, Target, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import type { Song } from '../../songs/library'
-import { closeSong, demoSeconds, setMode, songWordCount, startSong } from '../../songs/session'
+import { closeSong, demoSeconds, firstChordName, setMode, songWordCount, startSong } from '../../songs/session'
+import { useSettings } from '../../store/settings'
 import { useSongs, type SongMode } from '../../store/songs'
+import { SwitchRow } from '../header/controls'
 import { MelodyContour } from './MelodyContour'
 import { SongCover } from './SongCover'
 
@@ -32,6 +34,8 @@ const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(se
 /** Song chosen, not started: the song on the left, mode choice and Play Song on the right. */
 export function SongDetail({ song }: { song: Song }) {
   const mode = useSongs((s) => s.mode)
+  const backingPad = useSettings((s) => s.backingPad)
+  const setSettings = useSettings((s) => s.set)
   const playRef = useRef<HTMLButtonElement>(null)
   const words = songWordCount(song)
 
@@ -106,6 +110,15 @@ export function SongDetail({ song }: { song: Song }) {
               <span className="mode__check" aria-hidden />
             </button>
           ))}
+        </div>
+
+        <div className="song-detail__backing">
+          <SwitchRow
+            label="Warm pad backing"
+            description={`Holds the harmony behind the melody, starting on ${firstChordName(song)}`}
+            checked={backingPad}
+            onChange={(on) => setSettings({ backingPad: on })}
+          />
         </div>
 
         <div className="song-detail__actions">

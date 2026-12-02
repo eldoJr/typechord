@@ -18,6 +18,8 @@ interface Instrument {
 interface Engine {
   Tone: typeof ToneNS
   voices: Record<Exclude<InstrumentId, 'piano'>, Instrument> & { sampler: ToneNS.Sampler }
+  /** Background pad that sustains the song's harmony. Separate from the instruments. */
+  backing: ToneNS.PolySynth
 }
 
 const SAMPLE_BASE_URL = 'https://tonejs.github.io/audio/salamander/'
@@ -26,7 +28,12 @@ const SAMPLE_BASE_URL = 'https://tonejs.github.io/audio/salamander/'
 function sampleMap(): Record<string, string> {
   const map: Record<string, string> = { A0: 'A0.mp3', C8: 'C8.mp3' }
   for (let octave = 1; octave <= 7; octave++) {
-    for (const [note, file] of [['C', 'C'], ['D#', 'Ds'], ['F#', 'Fs'], ['A', 'A']]) {
+    for (const [note, file] of [
+      ['C', 'C'],
+      ['D#', 'Ds'],
+      ['F#', 'Fs'],
+      ['A', 'A'],
+    ]) {
       map[`${note}${octave}`] = `${file}${octave}.mp3`
     }
   }
@@ -110,6 +117,20 @@ export function initAudio(): Promise<Engine> {
       onerror: () => useAudioStatus.setState({ samples: 'error' }),
     }).toDestination()
 
+    // Backing pad: detuned saws, filtered dark, with a long reverb, sitting well under the melody.
+    const backingReverb = new Tone.Reverb({ decay: 7, preDelay: 0.05, wet: 0.55 }).toDestination()
+    const backingChorus = new Tone.Chorus({ frequency: 0.25, delayTime: 4, depth: 0.6, wet: 0.5 })
+      .connect(backingReverb)
+      .start()
+    const backingFilter = new Tone.Filter({ frequency: 900, type: 'lowpass', rolloff: -24, Q: 0.5 }).connect(
+      backingChorus,
+    )
+    const backing = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'fatsawtooth', count: 3, spread: 24 },
+      envelope: { attack: 1.4, decay: 0.8, sustain: 0.85, release: 3 },
+    }).connect(backingFilter)
+    backing.volume.value = -20
+
     const apply = () => {
       const { volume, muted, sustain } = useSettings.getState()
       const destination = Tone.getDestination()
@@ -125,6 +146,7 @@ export function initAudio(): Promise<Engine> {
     return {
       Tone,
       voices: { synth, bell, epiano, marimba, organ, pad, strings, sampler },
+      backing,
     }
   })().catch((error) => {
     enginePromise = null
@@ -178,4 +200,30 @@ export function noteOff(note: string): void {
 export function previewNote(note = 'E4'): void {
   noteOn(note, 0.6)
   window.setTimeout(() => noteOff(note), 350)
+}
+
+// ---------- Backing pad ----------
+
+let backingHeld = new Set<string>()
+
+/** Moves the background pad to these notes: shared notes ring on, others fade out and in. */
+export function setBacking(notes: string[]): void {
+  initAudio()
+    .then(({ Tone, backing }) => {
+      const next = new Set(notes)
+      const now = Tone.now()
+      backingHeld.forEach((n) => !next.has(n) && backing.triggerRelease(n, now))
+      next.forEach((n) => !backingHeld.has(n) && backing.triggerAttack(n, now, 0.5))
+      backingHeld = next
+    })
+    .catch(() => {})
+}
+
+/** Lets the pad fade out. Does nothing if audio never started. */
+export function stopBacking(): void {
+  if (backingHeld.size === 0) return
+  backingHeld = new Set()
+  initAudio()
+    .then(({ Tone, backing }) => backing.releaseAll(Tone.now()))
+    .catch(() => {})
 }

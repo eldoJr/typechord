@@ -19,6 +19,8 @@ interface Preferences {
   mistakeSound: boolean
   /** Chord strummed when a word is finished. */
   wordChords: boolean
+  /** Warm pad sustaining the harmony behind songs. */
+  backingPad: boolean
 }
 
 const DEFAULTS: Preferences = {
@@ -30,6 +32,7 @@ const DEFAULTS: Preferences = {
   sustain: true,
   mistakeSound: true,
   wordChords: true,
+  backingPad: true,
 }
 
 interface SettingsState extends Preferences {
