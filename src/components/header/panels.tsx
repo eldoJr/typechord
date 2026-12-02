@@ -2,7 +2,7 @@ import { RotateCcw, Settings2 } from 'lucide-react'
 import { chooseInstrument } from '../../audio/select'
 import { INSTRUMENT_GROUPS } from '../../audio/instruments'
 import { useApp } from '../../store/app'
-import { useSettings, type LabelMode, type OctaveSetting } from '../../store/settings'
+import { useSettings, type LabelMode, type OctaveSetting, type PadSound } from '../../store/settings'
 import { restart } from '../../typing/input'
 import { Segmented, Setting, SwitchRow } from './controls'
 
@@ -42,6 +42,10 @@ const LABEL_OPTIONS: { value: LabelMode; label: string }[] = [
   { value: 'none', label: 'Hidden' },
 ]
 
+const PAD_OPTIONS: { value: PadSound; label: string }[] = [
+  { value: 'strings', label: 'Strings' },
+  { value: 'synth', label: 'Synth' },
+]
 const OCTAVE_OPTIONS: { value: OctaveSetting; label: string }[] = [
   { value: 'auto', label: 'Auto' },
   { value: 2, label: '2' },
@@ -74,6 +78,15 @@ export function SettingsPanel() {
         description="A soft pad that holds the harmony while a song plays"
         checked={s.backingPad}
         onChange={(backingPad) => s.set({ backingPad })}
+      />
+      <Setting label="Pad sound">
+        <Segmented label="Pad sound" options={PAD_OPTIONS} value={s.padSound} onChange={(padSound) => s.set({ padSound })} />
+      </Setting>
+      <SwitchRow
+        label="Concert hall"
+        description="Room reverb on the instruments"
+        checked={s.hall}
+        onChange={(hall) => s.set({ hall })}
       />
       <SwitchRow
         label="Mistake sound"

@@ -6,6 +6,11 @@ import { useSongs } from '../../store/songs'
 import { useTyping } from '../../store/typing'
 import { SongCover } from './SongCover'
 
+const LAYER_LABELS = [
+  { id: 'melody', text: 'melody' },
+  { id: 'bass', text: '+ bass' },
+  { id: 'drums', text: '+ bass, drums' },
+] as const
 const MODE_LABEL = { demo: 'Demo', playalong: 'Play Along', practice: 'Practice' } as const
 
 /** Top strip of the deck while a song runs: the song, its progress, and controls. */
@@ -15,6 +20,9 @@ export function SongSessionBar({ song }: { song: Song }) {
   const played = useSongs((s) => s.notesPlayed)
   const total = useSongs((s) => s.totalNotes)
   const harmony = useSongs((s) => s.harmony)
+  const quality = useSongs((s) => s.quality)
+  const layers = useSongs((s) => s.layers)
+  const layerId = layers.drums ? 'drums' : layers.bass ? 'bass' : 'melody'
   const backingPad = useSettings((s) => s.backingPad)
   const wpm = useTyping((s) => s.wpm)
   const keystrokes = useTyping((s) => s.keystrokes)
@@ -67,6 +75,20 @@ export function SongSessionBar({ song }: { song: Song }) {
               <dd>
                 {accuracy}
                 <span className="readout__unit">%</span>
+              </dd>
+            </div>
+            <div className="readout readout--quality" data-quality={quality >= 80 ? 'good' : quality >= 50 ? 'fair' : 'poor'}>
+              <dt>Quality</dt>
+              <dd>
+                {quality}
+                {/* All labels share one cell, so the readout is always as wide as the longest and never reflows. */}
+                <span className="readout__unit readout__layers">
+                  {LAYER_LABELS.map((l) => (
+                    <span key={l.id} aria-hidden={l.id !== layerId} data-active={l.id === layerId}>
+                      {l.text}
+                    </span>
+                  ))}
+                </span>
               </dd>
             </div>
           </>

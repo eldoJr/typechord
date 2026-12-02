@@ -64,6 +64,21 @@
     font-weight: 500;
     color: var(--fg-subtle);
   }
+  .readout__layers {
+    display: inline-grid;
+    & > span {
+      grid-area: 1 / 1;
+      &[data-active='false'] {
+        visibility: hidden;
+      }
+    }
+  }
+  .readout--quality[data-quality='good'] dd {
+    color: var(--accent);
+  }
+  .readout--quality[data-quality='poor'] dd {
+    color: oklch(0.7 0.17 25);
+  }
   .readout--chord dd {
     color: var(--accent);
     text-shadow: 0 0 0.8rem var(--glow);

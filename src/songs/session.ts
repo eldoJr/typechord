@@ -1,9 +1,9 @@
 import { noteOff, noteOn, previewNote, setBacking, stopBacking } from '../audio/engine'
-import { playMistake, resetMusic } from '../audio/music'
+import { performanceSummary, playMistake, resetMusic, setBassNote } from '../audio/music'
 import {
-  cadence,
   chordName,
   detectKey,
+  ending,
   harmonize,
   NOTES_PER_CHORD,
   parseKey,
@@ -17,6 +17,7 @@ import { useTyping } from '../store/typing'
 import { typeChar, typeSpace } from '../typing/input'
 import { generateWords } from '../typing/words'
 import { SONG_BY_ID, type Song } from './library'
+import type { EndingStyle } from '../music/harmony'
 
 /**
  * A song session: pick a song, pick a mode, press Play Song.
@@ -78,7 +79,16 @@ function stopDemo(): void {
 }
 
 function resetCounters() {
-  return { melodyStep: 0, notesPlayed: 0, totalNotes: 0, startedAt: null, finishedAt: null }
+  return {
+    melodyStep: 0,
+    notesPlayed: 0,
+    totalNotes: 0,
+    startedAt: null,
+    finishedAt: null,
+    quality: 100,
+    layers: { bass: false, drums: false },
+    summary: null,
+  }
 }
 
 /** Chooses a song and shows its details and mode picker. Nothing plays until Play Song. */
@@ -134,18 +144,22 @@ export function backToDetails(): void {
 export function finishSong(): void {
   const song = currentSong()
   stopDemo()
-  if (song) playEnding(song)
-  useSongs.getState().patch({ status: 'finished', finishedAt: performance.now() })
+  const summary = performanceSummary()
+  // The app's own demo always plays the song's full ending.
+  if (song) playEnding(song, useSongs.getState().mode === 'demo' ? 100 : summary.average)
+  useSongs.getState().patch({ status: 'finished', finishedAt: performance.now(), summary })
 }
 
 // ---------- Ending ----------
 
-/** A breath after the last melody note before the final chord. */
-const ENDING_DELAY_MS = 420
-/** Gap between the notes of the rolled chord, low to high. Slows slightly towards the top. */
-const ROLL_STEP_MS = 55
-/** How long the final chord is held before the keys are let go. */
-const ENDING_HOLD_MS = 4200
+/** Timing of each ending, in ms: the breath after the last melody note, the gap between rolled notes, how long it is held. */
+const ENDING_SHAPE: Record<EndingStyle, { breath: number; roll: number; hold: number; velocity: number }> = {
+  ring: { breath: 120, roll: 0, hold: 2000, velocity: 0.3 },
+  chord: { breath: 200, roll: 0, hold: 2200, velocity: 0.42 },
+  roll: { breath: 220, roll: 45, hold: 2600, velocity: 0.42 },
+}
+/** Below this average quality a run ends plainly, however the song would end. */
+const PLAIN_ENDING_BELOW = 60
 
 let endingTimers: number[] = []
 let endingActive = false
@@ -165,20 +179,23 @@ function songKey(song: Song): Chord {
 }
 
 /**
- * A pianist's ending: a breath, then the home chord rolled from the low bass
- * up to the home note on top, played softly at the bottom and fuller at the
- * top, held long and let go. The pad resolves to the same chord and fades.
+ * The ending suits the song (see `Song.ending`) and how it was played: a
+ * clean run gets the song's own ending, a rough one just rings out, and the
+ * notes are softer the rougher the run. The pad settles on the home chord
+ * and fades with the last notes.
  */
-function playEnding(song: Song): void {
+function playEnding(song: Song, quality: number): void {
   const key = songKey(song)
   const { melodyStep } = useSongs.getState()
   const last = song.melody[(melodyStep - 1 + song.melody.length) % song.melody.length]
-  const notes = cadence(key, last)
+  const style: EndingStyle = quality < PLAIN_ENDING_BELOW ? 'ring' : (song.ending ?? 'chord')
+  const shape = ENDING_SHAPE[style]
+  const notes = ending(key, last, style)
+  const loudness = 0.7 + 0.3 * Math.min(1, Math.max(0, quality / 100))
 
   endingActive = true
   const at = (ms: number, fn: () => void) => endingTimers.push(window.setTimeout(fn, ms))
 
-  // The pad moves to the home chord right away, under the breath.
   if (useSettings.getState().backingPad) {
     padChord = -2
     setBacking(voicing(key))
@@ -186,20 +203,20 @@ function playEnding(song: Song): void {
   }
 
   notes.forEach((note, i) => {
-    // A slight ritardando through the roll, and a gentle swell to the top note.
-    const start = ENDING_DELAY_MS + i * ROLL_STEP_MS + i * i * 4
-    const velocity = 0.42 + (i / (notes.length - 1)) * 0.3
-    at(start, () => {
+    // Rolled notes swell a little towards the top; struck chords are even, the bass slightly under.
+    const lift = notes.length > 1 ? i / (notes.length - 1) : 1
+    const velocity = shape.velocity * loudness * (style === 'roll' ? 0.85 + 0.15 * lift : i === 0 ? 0.9 : 1)
+    at(shape.breath + i * shape.roll, () => {
       endingHeld.add(note)
       noteOn(note, velocity)
     })
-    at(ENDING_DELAY_MS + ENDING_HOLD_MS, () => {
+    at(shape.breath + shape.hold, () => {
       if (endingHeld.delete(note)) noteOff(note)
     })
   })
 
-  // Let the pad fade with the piano's release.
-  at(ENDING_DELAY_MS + ENDING_HOLD_MS - 600, () => {
+  // The pad lets go with the piano, so both fade together.
+  at(shape.breath + shape.hold, () => {
     endingActive = false
     stopBacking()
     padChord = -1
@@ -287,6 +304,8 @@ function chordsFor(song: Song): Chord[] {
 }
 
 let padChord = -1
+/** The pad sound the current chord was started with. */
+let padSoundUsed: string | null = null
 
 /**
  * Keeps the pad on the chord for the melody's current place. It starts with
@@ -309,9 +328,12 @@ function syncBacking(): void {
   const chords = chordsFor(song)
   // The chord for the note about to play; the melody (and its chords) loop.
   const index = Math.floor((melodyStep % song.melody.length) / NOTES_PER_CHORD) % chords.length
-  if (index === padChord) return
+  const { padSound } = useSettings.getState()
+  if (index === padChord && padSound === padSoundUsed) return
   padChord = index
+  padSoundUsed = padSound
   setBacking(voicing(chords[index]))
+  setBassNote(voicing(chords[index])[0])
   useSongs.getState().patch({ harmony: chordName(chords[index]) })
 }
 useSongs.subscribe(syncBacking)

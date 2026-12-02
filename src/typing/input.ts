@@ -53,7 +53,7 @@ export function typeSpace(wrongNote?: string): void {
     wrongSpace(wrongNote)
     return
   }
-  playSongStep(true, typing.wpm)
+  playSongStep(true, typing.wpm, undefined, true)
   submitWord()
 }
 
@@ -66,7 +66,7 @@ function wrongSpace(wrongNote?: string): void {
     return
   }
   typing.miss()
-  playSongStep(false, typing.wpm, wrongNote)
+  playSongStep(false, typing.wpm, wrongNote, true)
   submitWord()
 }
 
@@ -124,6 +124,10 @@ export function handleKeyDown(e: KeyboardEvent): boolean {
   const control = target?.closest('button, a, select, textarea, input, [role="slider"]')
   if (control && !control.hasAttribute('data-typing-input')) {
     if (control.matches('input, select, textarea') || CONTROL_KEYS.has(e.key)) return false
+    // Typing a letter means the user has moved on from the control (often one
+    // they just clicked, such as Restart). Let go of it, so the Space that
+    // ends the word types instead of pressing the control again.
+    if (e.key.length === 1 && control instanceof HTMLElement) control.blur()
   }
   // Esc closes an open menu first, it should not also do anything else.
   if (e.key === 'Escape' && document.querySelector(':popover-open')) return false

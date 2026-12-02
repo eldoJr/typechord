@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { InstrumentId } from '../audio/instruments'
 
+export type PadSound = 'strings' | 'synth'
 export type LabelMode = 'c' | 'all' | 'none'
 /** How many octaves the piano shows. Auto picks by screen width. */
 export type OctaveSetting = 'auto' | 2 | 3 | 5
@@ -21,6 +22,10 @@ interface Preferences {
   wordChords: boolean
   /** Warm pad sustaining the harmony behind songs. */
   backingPad: boolean
+  /** What plays the pad: the sampled string section or the synth. */
+  padSound: PadSound
+  /** Concert-hall reverb on the instruments. */
+  hall: boolean
 }
 
 const DEFAULTS: Preferences = {
@@ -33,6 +38,8 @@ const DEFAULTS: Preferences = {
   mistakeSound: true,
   wordChords: true,
   backingPad: true,
+  padSound: 'strings',
+  hall: true,
 }
 
 interface SettingsState extends Preferences {

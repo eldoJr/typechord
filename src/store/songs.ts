@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Layers, Summary } from '../audio/quality'
 
 const HISTORY_LIMIT = 30
 
@@ -26,6 +27,12 @@ interface SongsState {
   totalNotes: number
   startedAt: number | null
   finishedAt: number | null
+  /** How well the player is typing right now, 0 to 100. */
+  quality: number
+  /** Which extra layers of the arrangement are playing. */
+  layers: Layers
+  /** Set when a run finishes. */
+  summary: Summary | null
   /** Name of the chord the backing harmony is on, such as "G" or "Am". */
   harmony: string | null
   /** Played song ids, most recent first. */
@@ -47,6 +54,9 @@ export const useSongs = create<SongsState>()(
       totalNotes: 0,
       startedAt: null,
       finishedAt: null,
+      quality: 100,
+      layers: { bass: false, drums: false },
+      summary: null,
       harmony: null,
       history: [],
       setMode: (mode) => set({ mode }),

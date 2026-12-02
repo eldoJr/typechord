@@ -148,18 +148,27 @@ export function voicing(chord: Chord): string[] {
  * the bass (two octaves apart), the full triad in the middle, and the home
  * note on top, just above where the melody finished, so the tune lands there.
  */
-export function cadence(key: Chord, lastMelodyNote: string): string[] {
+/**
+ * How a song ends after its last melody note.
+ *   ring   the last note rings and the pad settles home; only a soft bass note lands under it
+ *   chord  a soft home chord, struck together
+ *   roll   the home chord rolled gently upward to the home note on top
+ */
+export type EndingStyle = 'ring' | 'chord' | 'roll'
+
+/** Notes of the final chord, low to high. Kept compact: no sub-bass, at most five notes. */
+export function ending(key: Chord, lastMelodyNote: string, style: EndingStyle): string[] {
+  const bass = 36 + key.root // C2 to B2
+  if (style === 'ring') return [nameOf(bass)]
   const third = key.minor ? 3 : 4
-  const bass = [24 + key.root, 36 + key.root] // C1-B1 and C2-B2
   const middle = [48 + key.root, 48 + key.root + third, 48 + key.root + 7].map((m) => (m < 50 ? m + 12 : m))
-  // Home note at or above the last melody note, so the ending rises into place.
-  let top = 60 + key.root
+  if (style === 'chord') return [bass, ...middle].sort((x, y) => x - y).map(nameOf)
+  // Home note on top: the one nearest the last melody note, above the triad, so the roll lands close to the tune.
   const last = midi(lastMelodyNote)
-  while (top < last) top += 12
-  while (top - 12 >= last) top -= 12
-  // Keep it clear of the middle triad.
-  while (top <= Math.max(...middle)) top += 12
-  return [...new Set([...bass, ...middle, top])].sort((a, b) => a - b).map(nameOf)
+  const floor = Math.max(...middle)
+  let top = floor + 1 + ((key.root - (floor + 1)) % 12 + 12) % 12
+  if (Math.abs(top + 12 - last) < Math.abs(top - last)) top += 12
+  return [...new Set([bass, ...middle, top])].sort((x, y) => x - y).map(nameOf)
 }
 
 /** The tonic chord as a pad voicing. */

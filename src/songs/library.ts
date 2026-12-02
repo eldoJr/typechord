@@ -1,3 +1,4 @@
+import type { EndingStyle } from '../music/harmony'
 /**
  * Built-in songs. All are public domain. Melodies are simplified to the main
  * tune (pitch only; your typing sets the rhythm). Songs with lyrics also give
@@ -19,6 +20,8 @@ export interface Song {
   key?: string
   /** Cover color, used behind the portrait or genre icon. */
   hue: number
+  /** How the song ends. Gentle songs ring out, lyrical ones roll, the rest close on a chord (the default). */
+  ending?: EndingStyle
 }
 
 /** Public-domain portraits in public/covers (sources in public/covers/CREDITS.md). */
@@ -77,6 +80,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'autumn-four-seasons',
+    ending: 'roll',
     title: 'Autumn (The Four Seasons)',
     artist: 'Antonio Vivaldi',
     hue: 25,
@@ -85,6 +89,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'ave-maria-gounod',
+    ending: 'roll',
     key: 'C',
     title: 'Ave Maria',
     artist: 'Charles Gounod',
@@ -95,6 +100,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'ave-verum-corpus',
+    ending: 'roll',
     key: 'D',
     title: 'Ave Verum Corpus',
     artist: 'Wolfgang Amadeus Mozart',
@@ -127,6 +133,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'air-on-g',
+    ending: 'ring',
     title: 'Air on the G String',
     artist: 'Johann Sebastian Bach',
     hue: 255,
@@ -145,6 +152,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'fur-elise',
+    ending: 'roll',
     title: 'Für Elise',
     artist: 'Ludwig van Beethoven',
     hue: 320,
@@ -154,6 +162,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'canon-in-d',
+    ending: 'roll',
     key: 'D',
     title: 'Canon in D',
     artist: 'Johann Pachelbel',
@@ -171,6 +180,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'gymnopedie',
+    ending: 'ring',
     key: 'D',
     title: 'Gymnopédie No. 1',
     artist: 'Erik Satie',
@@ -179,6 +189,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'greensleeves',
+    ending: 'roll',
     title: 'Greensleeves',
     artist: 'Traditional',
     hue: 100,
@@ -215,6 +226,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'twinkle',
+    ending: 'ring',
     title: 'Twinkle Twinkle Little Star',
     artist: 'Traditional',
     hue: 50,
@@ -224,6 +236,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'lullaby',
+    ending: 'ring',
     title: 'Lullaby',
     artist: 'Johannes Brahms',
     hue: 280,
@@ -242,6 +255,7 @@ const LIBRARY: Song[] = [
   },
   {
     id: 'silent-night',
+    ending: 'ring',
     title: 'Silent Night',
     artist: 'Christmas',
     hue: 230,

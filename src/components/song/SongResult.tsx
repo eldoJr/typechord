@@ -1,5 +1,6 @@
 import { ArrowLeft, Check, RotateCcw } from 'lucide-react'
 import type { Song } from '../../songs/library'
+import { isPerfect } from '../../audio/quality'
 import { backToDetails, closeSong, setMode, startSong } from '../../songs/session'
 import { useSongs } from '../../store/songs'
 import { useTyping } from '../../store/typing'
@@ -16,6 +17,7 @@ export function SongResult({ song }: { song: Song }) {
   const sessionStart = useSongs((s) => s.startedAt)
   const finishedAt = useSongs((s) => s.finishedAt)
   const total = useSongs((s) => s.totalNotes)
+  const summary = useSongs((s) => s.summary)
   const typingStart = useTyping((s) => s.startedAt)
   const keystrokes = useTyping((s) => s.keystrokes)
   const correct = useTyping((s) => s.correctKeystrokes)
@@ -29,6 +31,7 @@ export function SongResult({ song }: { song: Song }) {
   const accuracy = keystrokes === 0 ? 100 : Math.round((correct / keystrokes) * 100)
   const mistakes = keystrokes - correct
   const demo = mode === 'demo'
+  const perfect = !demo && summary !== null && isPerfect(summary, keystrokes === 0 ? 1 : correct / keystrokes)
 
   const stats = demo
     ? [
@@ -39,6 +42,12 @@ export function SongResult({ song }: { song: Song }) {
         { label: 'WPM', value: String(wpm) },
         { label: 'Accuracy', value: `${accuracy}%` },
         { label: 'Mistakes', value: String(mistakes) },
+        ...(summary
+          ? [
+              { label: 'Quality', value: String(summary.average) },
+              { label: 'Full band', value: `${Math.round(summary.full * 100)}%` },
+            ]
+          : []),
         { label: 'Best streak', value: String(bestStreak) },
         { label: 'Time', value: formatTime(elapsed) },
       ]
@@ -51,7 +60,7 @@ export function SongResult({ song }: { song: Song }) {
         </span>
         <SongCover song={song} iconSize={22} className="song-result__cover" />
         <div>
-          <p className="eyebrow">{demo ? 'Demo finished' : 'Song complete'}</p>
+          <p className="eyebrow">{demo ? 'Demo finished' : perfect ? 'Perfect performance' : 'Song complete'}</p>
           <h2 className="song-result__title">{song.title}</h2>
           <p className="song-detail__artist">{song.artist}</p>
         </div>
