@@ -1,0 +1,156 @@
+/*
+  Piano. Proportions follow onlinepianist.com (full-width keyboard, black keys
+  about 60% as wide and tall as white keys). Look follows piano.org: glossy
+  ivory keys, dark rail on top, keys sink and glow when played.
+*/
+
+@layer components {
+  .piano {
+    /* Tier 4: component tokens */
+    --piano-height: clamp(9rem, 26vh, 15.5rem);
+    --piano-black-width: 62%;
+    --piano-black-height: 62%;
+    --piano-radius: 0.4rem;
+    --piano-white-top: oklch(0.88 0.012 var(--accent-hue));
+    --piano-white-bottom: oklch(0.985 0.004 var(--accent-hue));
+    --piano-black-top: oklch(0.3 0.015 var(--accent-hue));
+    --piano-black-bottom: oklch(0.12 0.01 var(--accent-hue));
+    --piano-press: color-mix(in oklch, var(--accent) 70%, white);
+
+    position: relative;
+    inline-size: 100%;
+    background: oklch(0.1 0.02 var(--accent-hue));
+    box-shadow: 0 -1.5rem 4rem -1rem var(--glow);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: piano-rise 1.1s var(--ease-out-expo) 0.7s both;
+    }
+  }
+
+  /* Dark strip above the keys, like the fallboard felt */
+  .piano__rail {
+    block-size: 0.6rem;
+    background: linear-gradient(to bottom, oklch(0.2 0.03 var(--accent-hue)), oklch(0.07 0.01 var(--accent-hue)));
+    border-block-start: 1px solid var(--border);
+  }
+
+  .piano__keys {
+    display: flex;
+    block-size: var(--piano-height);
+    padding-inline: 0.25rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .piano__slot {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: key-in 0.9s var(--ease-out-expo) both;
+      animation-delay: calc(0.9s + var(--i) * 14ms);
+    }
+  }
+
+  .piano__key {
+    position: absolute;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin: 0;
+    padding: 0 0 0.6rem;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transform-origin: top center;
+    transition:
+      background 0.45s ease-out,
+      box-shadow 0.45s ease-out,
+      scale 0.45s var(--ease-out-expo);
+  }
+
+  .piano__key--white {
+    inset: 0;
+    border-radius: 0 0 var(--piano-radius) var(--piano-radius);
+    border-inline-end: 1px solid oklch(0.6 0.015 var(--accent-hue));
+    background: linear-gradient(to bottom, var(--piano-white-top), var(--piano-white-bottom) 85%);
+    box-shadow:
+      inset 0 -0.5rem 0 oklch(0.9 0.01 var(--accent-hue)),
+      inset 0 0.15rem 0.3rem oklch(0 0 0 / 0.12);
+  }
+
+  .piano__key--black {
+    z-index: 2;
+    inset-block-start: 0;
+    /* Straddles the slot's right edge. Physical on purpose: a piano does not flip in RTL. */
+    right: 0;
+    translate: 50% 0;
+    inline-size: var(--piano-black-width);
+    block-size: var(--piano-black-height);
+    border-radius: 0 0 calc(var(--piano-radius) * 0.75) calc(var(--piano-radius) * 0.75);
+    background: linear-gradient(to bottom, var(--piano-black-top), var(--piano-black-bottom) 88%, oklch(0.24 0.012 var(--accent-hue)));
+    box-shadow:
+      0 0.4rem 0.6rem oklch(0 0 0 / 0.45),
+      inset 0 -0.35rem 0.2rem oklch(1 0 0 / 0.08),
+      inset 1px 0 0 oklch(1 0 0 / 0.06);
+  }
+
+  /* Pressed: respond instantly, fade out slowly so the glow trails the sound. */
+  .piano__key[aria-pressed="true"] {
+    transition-duration: 0.04s;
+    z-index: 3;
+  }
+  .piano__key--white[aria-pressed="true"] {
+    background: linear-gradient(to bottom, var(--piano-press), color-mix(in oklch, var(--accent) 40%, white));
+    box-shadow:
+      inset 0 -0.15rem 0 oklch(0.8 0.05 var(--accent-hue)),
+      0 0 2.2rem 0.2rem var(--accent);
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 1 0.985;
+    }
+  }
+  .piano__key--black[aria-pressed="true"] {
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--accent) 65%, black), color-mix(in oklch, var(--accent) 35%, black));
+    box-shadow:
+      0 0 1.6rem 0.1rem var(--accent),
+      inset 0 -0.15rem 0.2rem oklch(1 0 0 / 0.15);
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 1 0.975;
+    }
+  }
+
+  .piano__key:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+    z-index: 4;
+  }
+
+  .piano__label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: oklch(0.45 0.02 var(--accent-hue));
+    pointer-events: none;
+  }
+  .piano__key--black .piano__label {
+    color: oklch(0.8 0.02 var(--accent-hue));
+  }
+}
+
+@keyframes piano-rise {
+  from {
+    translate: 0 40%;
+    opacity: 0;
+  }
+}
+
+@keyframes key-in {
+  from {
+    translate: 0 25%;
+    opacity: 0;
+  }
+}

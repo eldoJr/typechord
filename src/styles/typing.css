@@ -1,0 +1,125 @@
+@layer components {
+  .typing {
+    /* Tier 4: component tokens */
+    --typing-size: clamp(1.5rem, 3.4vw, 2.5rem);
+
+    inline-size: min(100%, 62rem);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+    font-family: var(--font-display);
+    font-size: var(--typing-size);
+    font-variation-settings: "wght" 300, "opsz" 72, "SOFT" 100;
+    line-height: 1.7;
+    color: var(--fg-subtle);
+    cursor: text;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .typing__chunk {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.55em;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: chunk-in 0.7s var(--ease-out-expo);
+    }
+  }
+
+  .word {
+    display: inline-flex;
+    border-block-end: 1px solid transparent;
+  }
+  .word--flawed {
+    border-block-end-color: color-mix(in oklch, var(--error) 55%, transparent);
+  }
+
+  .letter {
+    position: relative;
+    display: inline-block;
+    transition: color var(--duration-fast) ease-out;
+
+    &.ok {
+      color: var(--fg);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: letter-pop 0.55s var(--ease-out-expo);
+      }
+    }
+    &.bad {
+      color: var(--error);
+      @media (prefers-reduced-motion: no-preference) {
+        animation: letter-nudge 0.25s ease-out;
+      }
+    }
+  }
+
+  /* Caret: sits before the next letter, or after the last one of a finished word. */
+  :is(.is-caret, .caret-end)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.18em;
+    inset-inline-start: -0.04em;
+    inline-size: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 0.9rem var(--accent);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: caret-blink 1.1s steps(1) infinite;
+    }
+  }
+  .caret-end {
+    position: relative;
+    display: inline-block;
+    inline-size: 0;
+  }
+
+  .chord-pill {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: chord-in 0.6s var(--ease-spring);
+    }
+    color: var(--accent);
+  }
+}
+
+@keyframes letter-pop {
+  from {
+    scale: 1.4;
+    color: var(--accent);
+    text-shadow: 0 0 1rem var(--accent);
+  }
+  to {
+    scale: 1;
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+@keyframes letter-nudge {
+  25% {
+    translate: -3px 0;
+  }
+  75% {
+    translate: 3px 0;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes chunk-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+    filter: blur(6px);
+  }
+}
+
+@keyframes chord-in {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}

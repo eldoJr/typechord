@@ -1,0 +1,195 @@
+/*
+  Decorative background effects. All motion is opt-in
+  (prefers-reduced-motion: no-preference) and only animates transform,
+  scale and opacity. Setting data-motion="paused" on <html> stops it.
+*/
+
+@layer components {
+  /* Drifting color blobs */
+  .aurora {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+
+    & > span {
+      position: absolute;
+      width: 70vmax;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      opacity: 0.4;
+      background: radial-gradient(closest-side, var(--blob-color), transparent);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: aurora-drift 24s ease-in-out infinite alternate;
+        will-change: transform;
+      }
+
+      &:nth-child(1) {
+        --blob-color: var(--accent);
+        inset-block-start: -25vmax;
+        inset-inline-start: -15vmax;
+      }
+      &:nth-child(2) {
+        --blob-color: var(--accent-2);
+        inset-block-end: -30vmax;
+        inset-inline-end: -20vmax;
+        animation-duration: 30s;
+        animation-direction: alternate-reverse;
+      }
+      &:nth-child(3) {
+        --blob-color: var(--accent-3);
+        inset-block-start: 20vmax;
+        inset-inline-start: 30vw;
+        width: 45vmax;
+        opacity: 0.25;
+        animation-duration: 36s;
+      }
+    }
+  }
+
+  /* Sound-wave rings radiating from the center */
+  .ring {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    width: min(70vmin, 36rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ring-pulse 6s var(--ease-out-expo) infinite;
+      animation-delay: calc(var(--i) * 1.5s);
+    }
+  }
+
+  /* Piano-key strip along the bottom edge */
+  .keystrip {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(0.25rem, 0.8vw, 0.75rem);
+    height: 28vh;
+    padding-inline: 1.5rem;
+    pointer-events: none;
+    mask-image: linear-gradient(to top, black 30%, transparent);
+
+    & > i {
+      flex: 1;
+      max-width: 1.75rem;
+      height: calc(var(--h) * 1%);
+      border-start-start-radius: 999px;
+      border-start-end-radius: 999px;
+      background: linear-gradient(to top, transparent, var(--accent));
+      opacity: 0.35;
+      transform-origin: bottom;
+
+      @media (prefers-reduced-motion: no-preference) {
+        opacity: 0;
+        animation:
+          key-rise 1.4s var(--ease-out-expo) both,
+          key-twinkle 4s ease-in-out infinite alternate;
+        animation-delay:
+          calc(1.1s + var(--i) * 45ms),
+          calc(2.5s + var(--i) * 120ms);
+      }
+    }
+  }
+
+  :root[data-motion="paused"] :is(.aurora > span, .ring, .keystrip > i, .cta-dot) {
+    animation-play-state: paused;
+  }
+
+  /* Call-to-action pill */
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: oklch(1 0 0 / 0.04);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition:
+      background var(--duration-base) var(--ease-out-expo),
+      border-color var(--duration-base) var(--ease-out-expo),
+      scale var(--duration-base) var(--ease-out-expo);
+
+    &:hover {
+      background: oklch(1 0 0 / 0.09);
+      border-color: var(--accent);
+      scale: 1.04;
+    }
+    &:active {
+      scale: 0.98;
+    }
+  }
+
+  .cta-dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: dot-pulse 1.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes aurora-drift {
+  to {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.15);
+  }
+}
+
+@keyframes ring-pulse {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.35;
+  }
+  100% {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+
+@keyframes key-rise {
+  from {
+    scale: 1 0;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes key-twinkle {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes dot-pulse {
+  50% {
+    scale: 1.6;
+    opacity: 0.5;
+  }
+}

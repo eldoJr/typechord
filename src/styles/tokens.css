@@ -1,0 +1,88 @@
+/*
+  Design tokens.
+  Tier 1: literal values (fonts, easing, durations).
+  Tier 2: semantic colors, all derived from one animatable hue (--accent-hue).
+  Tailwind utilities read these through the @theme blocks at the bottom.
+
+  --accent-hue is a registered property, so changing it (for example when the
+  chord changes) cross-fades every color derived from it.
+*/
+
+@property --accent-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 265;
+}
+
+/* ---------- Tier 1 ---------- */
+@theme {
+  --font-display: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-expo: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-spring: linear(
+    0, 0.016 0.5%, 0.06 1%, 0.226 2%, 1.116 5.4%, 1.375 6.6%, 1.527 7.7%,
+    1.565 8.2%, 1.585 8.8%, 1.581 9.3%, 1.559 9.8%, 1.458 10.9%, 0.937 14.3%,
+    0.784 15.5%, 0.693 16.6%, 0.67 17.1%, 0.657 17.7%, 0.671 18.7%,
+    0.729 19.8%, 1.042 23.3%, 1.13 24.5%, 1.182 25.6%, 1.201 26.7%,
+    1.192 27.7%, 1.156 28.8%, 0.977 32.2%, 0.925 33.4%, 0.894 34.5%,
+    0.882 35.6%, 0.887 36.6%, 0.907 37.7%, 1.045 42.4%, 1.069 44.5%,
+    1.059 46.3%, 0.979 50.9%, 0.96 53.4%, 0.966 55.3%, 1.013 59.9%,
+    1.024 62.3%, 0.986 71.2%, 1.008 79.9%, 0.995 88.9%, 1
+  );
+}
+
+:root {
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 800ms;
+  --duration-intro: 1400ms;
+}
+
+/* ---------- Tier 2 ----------
+   Declared on :root and on any .hue-scope element, so a subtree can set its
+   own --accent-hue and get a matching palette. */
+:root,
+:where(.hue-scope) {
+  --bg: oklch(0.13 0.025 var(--accent-hue));
+  --surface: oklch(0.18 0.03 var(--accent-hue));
+  --surface-raised: oklch(0.24 0.035 var(--accent-hue));
+  --border: oklch(1 0 0 / 0.09);
+
+  --fg: oklch(0.96 0.012 var(--accent-hue));
+  --fg-muted: oklch(0.74 0.025 var(--accent-hue));
+  --fg-subtle: oklch(0.52 0.025 var(--accent-hue));
+
+  --accent: oklch(0.8 0.15 var(--accent-hue));
+  --accent-2: oklch(0.74 0.17 calc(var(--accent-hue) + 60));
+  --accent-3: oklch(0.72 0.16 calc(var(--accent-hue) - 55));
+  --glow: oklch(0.8 0.15 var(--accent-hue) / 0.16);
+
+  --correct: oklch(0.84 0.16 155);
+  --error: oklch(0.7 0.19 25);
+}
+
+:where(.hue-scope) {
+  background: var(--bg);
+  color: var(--fg);
+  transition: --accent-hue 1.2s var(--ease-out-expo);
+}
+
+/* ---------- Tailwind bridge ----------
+   `inline` makes utilities use the var() reference, so they follow whichever
+   .hue-scope they sit in. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+  --color-correct: var(--correct);
+  --color-error: var(--error);
+}

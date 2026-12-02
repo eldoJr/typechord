@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/effects.css";
+@import "./styles/piano.css";
+@import "./styles/typing.css";
+@import "./styles/header.css";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
