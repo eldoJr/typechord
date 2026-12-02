@@ -1,8 +1,9 @@
+import { RotateCcw } from 'lucide-react'
 import { restart } from '../typing/input'
 import { useMusic } from '../store/music'
 import { useTyping } from '../store/typing'
 
-/** Live speed, accuracy, streak and the chord that is currently sounding. */
+/** Top strip of the typing deck: live readouts on the left, restart on the right. */
 export function StatsBar() {
   const wpm = useTyping((s) => s.wpm)
   const keystrokes = useTyping((s) => s.keystrokes)
@@ -14,37 +15,37 @@ export function StatsBar() {
   const accuracy = keystrokes === 0 ? 100 : Math.round((correct / keystrokes) * 100)
 
   return (
-    <section aria-label="Stats" className="flex flex-wrap items-end justify-center gap-x-12 gap-y-4 px-6 pt-8">
-      <Stat label="WPM" value={wpm} />
-      <Stat label="Accuracy" value={`${accuracy}%`} />
-      <Stat label="Streak" value={streak} hint={best > 0 ? `best ${best}` : undefined} />
+    <div className="deck__bar">
+      <dl className="readouts" aria-label="Stats">
+        <Readout label="WPM" value={wpm} />
+        <Readout label="Accuracy" value={accuracy} unit="%" />
+        <Readout label="Streak" value={streak} unit={best > 0 ? `/ ${best}` : undefined} />
+        <div className="readout readout--chord">
+          <dt>Chord</dt>
+          {/* Keyed on the name so it re-animates on every change. */}
+          <dd key={chord.name} className="chord-pill">
+            {chord.name}
+          </dd>
+        </div>
+      </dl>
 
-      <div className="flex flex-col items-center gap-1">
-        <span className="text-xs uppercase tracking-[0.25em] text-fg-subtle">Chord</span>
-        {/* Keyed on the name so the pill re-animates on every change. */}
-        <span key={chord.name} className="chord-pill font-display text-3xl">
-          {chord.name}
-        </span>
-      </div>
-
-
-      <button
-        type="button"
-        onClick={restart}
-        className="cursor-pointer rounded-full border border-border bg-transparent px-4 py-2 text-xs tracking-wide text-fg-muted transition-colors hover:text-fg"
-      >
-        Restart <kbd className="ms-1 text-fg-subtle">Esc</kbd>
+      <button type="button" className="deck__restart" onClick={restart}>
+        <RotateCcw aria-hidden size={15} />
+        <span>Restart</span>
+        <kbd>Esc</kbd>
       </button>
-    </section>
+    </div>
   )
 }
 
-function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+function Readout({ label, value, unit }: { label: string; value: number; unit?: string }) {
   return (
-    <div className="flex flex-col items-center gap-1">
-      <span className="text-xs uppercase tracking-[0.25em] text-fg-subtle">{label}</span>
-      <span className="font-display text-4xl tabular-nums">{value}</span>
-      <span className="h-4 text-xs text-fg-subtle">{hint}</span>
+    <div className="readout">
+      <dt>{label}</dt>
+      <dd>
+        {value}
+        {unit && <span className="readout__unit">{unit}</span>}
+      </dd>
     </div>
   )
 }

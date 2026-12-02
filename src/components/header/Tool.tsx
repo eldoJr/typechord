@@ -1,4 +1,4 @@
-import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { invoker } from './invoker'
 
 interface ToolProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
@@ -6,12 +6,13 @@ interface ToolProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'child
   label: string
   /** Lights the tile and shows the bar under the icon. */
   active: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 /** Tile with an icon and a caption below. A glowing bar under the icon shows it is on. */
-export function Tool({ icon, label, active, ...rest }: ToolProps) {
+export function Tool({ icon, label, active, ref, ...rest }: ToolProps) {
   return (
-    <button type="button" className="tool" data-active={active} {...rest}>
+    <button ref={ref} type="button" className="tool" data-active={active} {...rest}>
       <span className="tool__tile">
         {icon}
         <span className="tool__bar" aria-hidden />

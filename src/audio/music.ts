@@ -1,6 +1,8 @@
 import { MISTAKE_NOTE, PROGRESSION, noteForLetter } from '../music/theory'
+import { SONG_BY_ID } from '../songs/library'
 import { useMusic } from '../store/music'
 import { useSettings } from '../store/settings'
+import { useSongs } from '../store/songs'
 import { noteOff, noteOn } from './engine'
 
 /**
@@ -10,6 +12,11 @@ import { noteOff, noteOn } from './engine'
 
 const NOTE_MS = 380
 
+/** Position in the current song's melody. */
+let melodyStep = 0
+
+const currentSong = () => SONG_BY_ID.get(useSongs.getState().currentId ?? '')
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function play(note: string, velocity: number, ms: number): void {
@@ -17,14 +24,20 @@ function play(note: string, velocity: number, ms: number): void {
   window.setTimeout(() => noteOff(note), ms)
 }
 
-/** A correct letter plays its melody note. A mistake plays a quiet low thud. */
+/**
+ * A correct letter plays a note: the next note of the song when one is
+ * playing, otherwise the letter's own note. A mistake plays a quiet low thud.
+ */
 export function onKeystroke(char: string, correct: boolean, wpm: number): void {
   if (!correct) {
     if (useSettings.getState().mistakeSound) play(MISTAKE_NOTE, 0.22, 90)
     return
   }
-  const note = noteForLetter(char)
-  if (!note) return
+  const letterNote = noteForLetter(char)
+  if (!letterNote) return
+  const song = currentSong()
+  // The melody loops when it runs out.
+  const note = song ? song.melody[melodyStep++ % song.melody.length] : letterNote
   // Faster typing plays a little louder.
   play(note, clamp(0.5 + wpm / 250, 0.5, 0.9), NOTE_MS)
 }
@@ -37,7 +50,8 @@ export function onWordComplete(perfect: boolean, wordIndex: number, wpm: number)
   const chord = PROGRESSION[wordIndex % PROGRESSION.length]
   useMusic.getState().setChord(chord)
 
-  if (!useSettings.getState().wordChords) return
+  // Songs are in their own keys, so the C major chords would clash with them.
+  if (currentSong() || !useSettings.getState().wordChords) return
 
   // Faster typing strums faster.
   const strumMs = clamp(90 - wpm, 15, 80)
@@ -47,7 +61,8 @@ export function onWordComplete(perfect: boolean, wordIndex: number, wpm: number)
   })
 }
 
-/** Back to the first chord, for restarts. */
+/** Back to the first chord and the start of the melody, for restarts. */
 export function resetMusic(): void {
+  melodyStep = 0
   useMusic.getState().setChord(PROGRESSION[0])
 }

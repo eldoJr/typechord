@@ -25,6 +25,16 @@
     color: var(--bg);
   }
 
+  kbd {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--screen-border);
+    border-radius: 0.35rem;
+    background: oklch(1 0 0 / 0.05);
+    font: inherit;
+    font-size: 0.72rem;
+    color: var(--fg-muted);
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;

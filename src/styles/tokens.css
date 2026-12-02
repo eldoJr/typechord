@@ -61,6 +61,14 @@
 
   --correct: oklch(0.84 0.16 155);
   --error: oklch(0.7 0.19 25);
+
+  /* Tier 3: hardware-panel surfaces shared by the header and the typing deck */
+  --panel-bg: oklch(0.17 0.014 var(--accent-hue));
+  --panel-bg-top: oklch(0.2 0.016 var(--accent-hue));
+  --screen-bg: oklch(0.11 0.01 var(--accent-hue));
+  --screen-border: oklch(1 0 0 / 0.07);
+  --divider-dark: oklch(0 0 0 / 0.55);
+  --divider-light: oklch(1 0 0 / 0.05);
 }
 
 :where(.hue-scope) {

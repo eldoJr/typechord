@@ -1,4 +1,5 @@
 import type * as ToneNS from 'tone'
+import { useAudioStatus } from '../store/audioStatus'
 import { useSettings } from '../store/settings'
 import { usePiano } from '../store/piano'
 import type { InstrumentId } from './instruments'
@@ -99,10 +100,14 @@ export function initAudio(): Promise<Engine> {
     }).connect(stringsFilter)
     setReleases.push((s) => strings.set({ envelope: { release: s } }))
 
+    useAudioStatus.setState({ samples: 'loading' })
     const sampler = new Tone.Sampler({
       urls: sampleMap(),
       baseUrl: SAMPLE_BASE_URL,
       release: 1.2,
+      onload: () => useAudioStatus.setState({ samples: 'ready' }),
+      // The synth keeps covering for the piano if the samples cannot be fetched.
+      onerror: () => useAudioStatus.setState({ samples: 'error' }),
     }).toDestination()
 
     const apply = () => {

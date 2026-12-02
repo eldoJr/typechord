@@ -1,11 +1,109 @@
 @layer components {
-  .typing {
+  /* ---------- Deck: the panel that holds the stats and the words ---------- */
+  .deck {
     /* Tier 4: component tokens */
-    --typing-size: clamp(1.5rem, 3.4vw, 2.5rem);
+    --deck-radius: 1.25rem;
+    --deck-pad: clamp(0.9rem, 2.2vw, 1.5rem);
 
-    inline-size: min(100%, 62rem);
-    margin-inline: auto;
-    padding-inline: 1.5rem;
+    display: grid;
+    inline-size: min(100%, 60rem);
+    border: 1px solid var(--divider-dark);
+    border-radius: var(--deck-radius);
+    background: linear-gradient(to bottom, var(--panel-bg-top), var(--panel-bg));
+    box-shadow:
+      inset 0 1px 0 var(--divider-light),
+      0 2rem 4rem -1.5rem oklch(0 0 0 / 0.7),
+      0 0 6rem -2rem var(--glow);
+  }
+
+  .deck__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem var(--deck-pad);
+    border-block-end: 1px solid var(--divider-dark);
+    box-shadow: 0 1px 0 var(--divider-light);
+  }
+
+  .readouts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .readout {
+    display: grid;
+    gap: 0.1rem;
+    min-inline-size: 5.5rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--screen-border);
+    border-radius: 0.65rem;
+    background: var(--screen-bg);
+    box-shadow: inset 0 0.15rem 0.5rem oklch(0 0 0 / 0.55);
+
+    & dt {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--fg-subtle);
+    }
+    & dd {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      color: var(--fg);
+    }
+  }
+  .readout__unit {
+    margin-inline-start: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--fg-subtle);
+  }
+  .readout--chord dd {
+    color: var(--accent);
+    text-shadow: 0 0 0.8rem var(--glow);
+  }
+
+  .deck__restart {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem 0.5rem 0.8rem;
+    border: 1px solid var(--screen-border);
+    border-radius: 0.65rem;
+    background: oklch(1 0 0 / 0.04);
+    color: var(--fg-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition:
+      background var(--duration-fast) ease-out,
+      color var(--duration-fast) ease-out;
+
+    &:hover {
+      background: oklch(1 0 0 / 0.1);
+      color: var(--fg);
+    }
+  }
+
+  /* The words sit in an inset "screen", like the header's displays. */
+  .typing {
+    --typing-size: clamp(1.35rem, 2.6vw, 2.1rem);
+
+    margin: var(--deck-pad);
+    /* Room for three lines, so the deck does not jump between sets of words. */
+    min-block-size: calc(3 * 1.7em + 2 * var(--deck-pad));
+    padding: var(--deck-pad) calc(var(--deck-pad) * 1.25);
+    box-sizing: border-box;
+    border: 1px solid var(--screen-border);
+    border-radius: calc(var(--deck-radius) - 0.4rem);
+    background: var(--screen-bg);
+    box-shadow: inset 0 0.3rem 1rem oklch(0 0 0 / 0.55);
     font-family: var(--font-display);
     font-size: var(--typing-size);
     font-variation-settings: "wght" 300, "opsz" 72, "SOFT" 100;
@@ -14,6 +112,56 @@
     cursor: text;
     user-select: none;
     -webkit-user-select: none;
+  }
+
+  .deck__foot {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0 var(--deck-pad) var(--deck-pad);
+  }
+  .deck__progress {
+    grid-column: 1 / -1;
+    block-size: 3px;
+    border-radius: 999px;
+    background: var(--screen-bg);
+    overflow: hidden;
+
+    & > span {
+      display: block;
+      block-size: 100%;
+      background: var(--accent);
+      box-shadow: 0 0 0.6rem var(--accent);
+      transform-origin: left;
+      scale: var(--progress) 1;
+      transition: scale var(--duration-base) var(--ease-out-expo);
+    }
+  }
+  .deck__hint {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--fg-muted);
+  }
+  .deck__source {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fg-subtle);
+  }
+
+  @media (max-width: 640px) {
+    .deck__bar {
+      flex-wrap: wrap;
+    }
+    .readout {
+      min-inline-size: 0;
+      flex: 1;
+    }
+    .deck__restart span {
+      display: none;
+    }
   }
 
   .typing__chunk {
@@ -78,7 +226,6 @@
     @media (prefers-reduced-motion: no-preference) {
       animation: chord-in 0.6s var(--ease-spring);
     }
-    color: var(--accent);
   }
 }
 
