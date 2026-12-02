@@ -12,16 +12,22 @@ import { noteOff, noteOn } from './engine'
 
 const NOTE_MS = 380
 
-/** Position in the current song's melody. */
-let melodyStep = 0
-
-const currentSong = () => SONG_BY_ID.get(useSongs.getState().currentId ?? '')
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function play(note: string, velocity: number, ms: number): void {
   noteOn(note, velocity)
   window.setTimeout(() => noteOff(note), ms)
+}
+
+/** The song being played right now, if any. A selected but not started song does not count. */
+function playingSong() {
+  const { currentId, status } = useSongs.getState()
+  return status === 'playing' ? SONG_BY_ID.get(currentId ?? '') : undefined
+}
+
+/** Quiet low thud for a wrong letter or key, if the user wants it. */
+export function playMistake(): void {
+  if (useSettings.getState().mistakeSound) play(MISTAKE_NOTE, 0.22, 90)
 }
 
 /**
@@ -30,14 +36,20 @@ function play(note: string, velocity: number, ms: number): void {
  */
 export function onKeystroke(char: string, correct: boolean, wpm: number): void {
   if (!correct) {
-    if (useSettings.getState().mistakeSound) play(MISTAKE_NOTE, 0.22, 90)
+    playMistake()
     return
   }
   const letterNote = noteForLetter(char)
   if (!letterNote) return
-  const song = currentSong()
-  // The melody loops when it runs out.
-  const note = song ? song.melody[melodyStep++ % song.melody.length] : letterNote
+
+  const song = playingSong()
+  let note = letterNote
+  if (song) {
+    const { melodyStep, notesPlayed, patch } = useSongs.getState()
+    // The melody loops if the text is longer than the tune.
+    note = song.melody[melodyStep % song.melody.length]
+    patch({ melodyStep: melodyStep + 1, notesPlayed: notesPlayed + 1 })
+  }
   // Faster typing plays a little louder.
   play(note, clamp(0.5 + wpm / 250, 0.5, 0.9), NOTE_MS)
 }
@@ -47,11 +59,13 @@ export function onKeystroke(char: string, correct: boolean, wpm: number): void {
  * A word with mistakes plays only the root and fifth, softly, so it sounds hollow.
  */
 export function onWordComplete(perfect: boolean, wordIndex: number, wpm: number): void {
+  // Songs are in their own keys (and color the UI themselves), so no progression chords.
+  if (useSongs.getState().currentId) return
+
   const chord = PROGRESSION[wordIndex % PROGRESSION.length]
   useMusic.getState().setChord(chord)
 
-  // Songs are in their own keys, so the C major chords would clash with them.
-  if (currentSong() || !useSettings.getState().wordChords) return
+  if (!useSettings.getState().wordChords) return
 
   // Faster typing strums faster.
   const strumMs = clamp(90 - wpm, 15, 80)
@@ -61,8 +75,7 @@ export function onWordComplete(perfect: boolean, wordIndex: number, wpm: number)
   })
 }
 
-/** Back to the first chord and the start of the melody, for restarts. */
+/** Back to the first chord, for restarts. */
 export function resetMusic(): void {
-  melodyStep = 0
   useMusic.getState().setChord(PROGRESSION[0])
 }

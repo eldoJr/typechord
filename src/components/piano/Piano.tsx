@@ -170,13 +170,17 @@ interface PianoKeyProps {
 
 const PianoKey = memo(function PianoKey({ note, kind, label, tabbable, onFocus, onKeyDown, onBlur }: PianoKeyProps) {
   const pressed = usePiano((s) => (s.pressed[note] ?? 0) > 0)
+  const hinted = usePiano((s) => s.hint === note)
+  const wrong = usePiano((s) => s.wrong === note)
 
   return (
     <button
       type="button"
       className={`piano__key piano__key--${kind}`}
       data-note={note}
-      aria-label={spokenName(note)}
+      data-hint={hinted || undefined}
+      data-wrong={wrong || undefined}
+      aria-label={hinted ? `${spokenName(note)}, next note` : spokenName(note)}
       aria-pressed={pressed}
       tabIndex={tabbable ? 0 : -1}
       onFocus={() => onFocus(note)}

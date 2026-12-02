@@ -123,6 +123,54 @@
     }
   }
 
+  /* Next note to play (songs): a glowing bar along the key's front edge and a dot. */
+  .piano__key[data-hint] {
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 14%;
+      inset-block-end: 0.6rem;
+      block-size: 0.4rem;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0.9rem 0.15rem var(--accent);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: hint-pulse 1.1s ease-in-out infinite;
+      }
+    }
+  }
+  .piano__key--white[data-hint]:not([aria-pressed="true"]) {
+    background: linear-gradient(to bottom, var(--piano-white-top) 10%, color-mix(in oklch, var(--accent) 45%, var(--piano-white-bottom)));
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 0 1.6rem -0.2rem var(--accent);
+    z-index: 1;
+  }
+  .piano__key--black[data-hint]:not([aria-pressed="true"]) {
+    background: linear-gradient(to bottom, var(--piano-black-top), color-mix(in oklch, var(--accent) 60%, var(--piano-black-bottom)) 88%);
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      0 0 1.2rem 0 var(--accent);
+  }
+  /* Hide the note label under the hint bar. */
+  .piano__key[data-hint] .piano__label {
+    opacity: 0;
+  }
+
+  /* Wrong key in Practice: a short red flash. */
+  .piano__key[data-wrong] {
+    transition-duration: 0.04s;
+  }
+  .piano__key--white[data-wrong] {
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--error) 55%, white), color-mix(in oklch, var(--error) 30%, white));
+    box-shadow: 0 0 1.8rem 0.2rem var(--error);
+  }
+  .piano__key--black[data-wrong] {
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--error) 70%, black), color-mix(in oklch, var(--error) 40%, black));
+    box-shadow: 0 0 1.4rem 0.1rem var(--error);
+  }
+
   .piano__key:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -4px;
@@ -152,5 +200,12 @@
   from {
     translate: 0 25%;
     opacity: 0;
+  }
+}
+
+@keyframes hint-pulse {
+  50% {
+    opacity: 0.45;
+    scale: 0.85 1;
   }
 }

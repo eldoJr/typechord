@@ -4,6 +4,7 @@
 @import "./styles/piano.css";
 @import "./styles/typing.css";
 @import "./styles/header.css";
+@import "./styles/song.css";
 
 @layer base {
   :root {

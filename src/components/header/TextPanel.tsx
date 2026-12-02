@@ -1,6 +1,7 @@
 import { ClipboardPaste, Play, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { resetMusic } from '../../audio/music'
+import { closeSong } from '../../songs/session'
 import { useTyping } from '../../store/typing'
 import { parseText } from '../../typing/words'
 
@@ -15,6 +16,7 @@ export function TextPanel({ open }: { open: boolean }) {
   const start = () => {
     const words = parseText(text)
     if (words.length === 0) return
+    closeSong()
     useTyping.getState().setCustomWords(words)
     resetMusic()
     // Hand the keyboard back to the typing area.

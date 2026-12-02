@@ -1,31 +1,12 @@
-import {
-  Bell,
-  ChevronLeft,
-  ChevronRight,
-  Church,
-  Clock,
-  Guitar,
-  Music2,
-  Search,
-  Star,
-  TreePine,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, Search, Star, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { iconFor, normalize, portraitFor, SONG_BY_ID, SONGS, type CoverIcon, type Song } from '../../songs/library'
-import { playSong, stopSong } from '../../songs/select'
-import { useSongs } from '../../store/songs'
+import { normalize, SONG_BY_ID, SONGS, type Song } from '../../songs/library'
+import { selectSong } from '../../songs/session'
+import { useSongs, type SongStatus } from '../../store/songs'
+import { SongCover } from '../song/SongCover'
 
 type Filter = 'all' | 'history' | 'new'
 
-const COVER_ICONS: Record<CoverIcon, LucideIcon> = {
-  gospel: Church,
-  christmas: TreePine,
-  carol: Bell,
-  traditional: Guitar,
-  note: Music2,
-}
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -39,6 +20,7 @@ export function SongsBrowser({ onClose }: { onClose: () => void }) {
   const [filter, setFilter] = useState<Filter>('all')
   const history = useSongs((s) => s.history)
   const currentId = useSongs((s) => s.currentId)
+  const status = useSongs((s) => s.status)
   const searchRef = useRef<HTMLInputElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ start: true, end: true })
@@ -224,8 +206,12 @@ export function SongsBrowser({ onClose }: { onClose: () => void }) {
                 <SongCard
                   song={song}
                   index={i}
-                  playing={song.id === currentId}
-                  onSelect={() => (song.id === currentId ? stopSong() : playSong(song.id))}
+                  selected={song.id === currentId}
+                  status={status}
+                  // Picking the selected song again just moves to its Play Song button.
+                  onSelect={() =>
+                    song.id === currentId ? document.getElementById('play-song')?.focus() : selectSong(song.id)
+                  }
                 />
               </div>
             ))
@@ -242,65 +228,35 @@ export function SongsBrowser({ onClose }: { onClose: () => void }) {
 interface SongCardProps {
   song: Song
   index: number
-  playing: boolean
+  selected: boolean
+  status: SongStatus
   onSelect: () => void
 }
 
-function SongCard({ song, index, playing, onSelect }: SongCardProps) {
+function SongCard({ song, index, selected, status, onSelect }: SongCardProps) {
+  const playing = selected && (status === 'playing' || status === 'paused')
+  const tag = playing ? 'Playing' : selected ? 'Selected' : song.isNew ? 'New' : null
   return (
     <button
       type="button"
       className="song-card"
       style={{ '--i': index } as React.CSSProperties}
-      aria-pressed={playing}
+      aria-pressed={selected}
       aria-label={`${song.title}, ${song.artist}${song.isNew ? ', new' : ''}`}
       // Long titles are cut off on the card; the tooltip shows them in full.
       title={`${song.title} · ${song.artist}`}
       onClick={onSelect}
     >
-      <SongCover song={song} playing={playing} />
+      <SongCover song={song} playing={playing} className="song-card__cover" />
       <span className="song-card__text">
         <span className="song-card__title">{song.title}</span>
         <span className="song-card__artist">{song.artist}</span>
-        {(playing || song.isNew) && (
-          <span className="song-card__tag" data-kind={playing ? 'playing' : 'new'}>
-            {playing ? 'Playing' : 'New'}
+        {tag && (
+          <span className="song-card__tag" data-kind={selected ? 'playing' : 'new'}>
+            {tag}
           </span>
         )}
       </span>
     </button>
-  )
-}
-
-/** The composer's portrait when there is one, otherwise an icon for the genre. */
-function SongCover({ song, playing }: { song: Song; playing: boolean }) {
-  const portrait = portraitFor(song.artist)
-  const Icon = COVER_ICONS[iconFor(song.artist)]
-
-  return (
-    <span className="song-card__cover" style={{ '--hue': song.hue } as React.CSSProperties} aria-hidden>
-      {portrait ? (
-        // Decorative: the card's label already names the artist.
-        <img
-          className="song-card__portrait"
-          src={portrait}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          width={160}
-          height={160}
-        />
-      ) : (
-        <Icon className="song-card__glyph" size={20} strokeWidth={2} />
-      )}
-      {playing && (
-        <span className="song-card__eq">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-    </span>
   )
 }

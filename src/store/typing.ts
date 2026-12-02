@@ -18,7 +18,16 @@ function liveWpm(startedAt: number | null, now: number): number {
 
 export interface TypeResult {
   correct: boolean
+  /** Strict mode: the wrong letter was refused and not added. */
+  rejected: boolean
   wpm: number
+}
+
+export interface SessionOptions {
+  /** Exactly these words, no refills: the session ends after the last one. */
+  finite?: boolean
+  /** A wrong letter is refused, so the user must type the right one to go on. */
+  strict?: boolean
 }
 
 export interface SubmitResult {
@@ -31,6 +40,10 @@ export interface SubmitResult {
 interface TypingState {
   /** Words from the user's own text, or null for random words. */
   customWords: string[] | null
+  finite: boolean
+  strict: boolean
+  /** Goes up on every refused letter, so the view can replay its shake. */
+  rejectCount: number
   words: string[]
   /** What was typed for each finished word. */
   typedWords: string[]
@@ -53,14 +66,15 @@ interface TypingState {
   tick: () => void
   reset: () => void
   /** Switches to the user's own text (or back to random words with null) and restarts. */
-  setCustomWords: (words: string[] | null) => void
+  setCustomWords: (words: string[] | null, options?: SessionOptions) => void
+  /** Counts a wrong input that is not a letter (a wrong piano key in strict mode). */
+  reject: () => void
 }
 
-const moreWords = (custom: string[] | null, count: number) =>
-  custom ? repeatTo(custom, count) : generateWords(count)
+const moreWords = (custom: string[] | null, count: number) => (custom ? repeatTo(custom, count) : generateWords(count))
 
-const initial = (custom: string[] | null) => ({
-  words: moreWords(custom, 60),
+const initial = (custom: string[] | null, finite = false) => ({
+  words: finite && custom ? [...custom] : moreWords(custom, 60),
   typedWords: [] as string[],
   wordIndex: 0,
   typed: '',
@@ -70,16 +84,19 @@ const initial = (custom: string[] | null) => ({
   streak: 0,
   bestStreak: 0,
   wpm: 0,
+  rejectCount: 0,
 })
 
 export const useTyping = create<TypingState>((set, get) => ({
   customWords: null,
+  finite: false,
+  strict: false,
   ...initial(null),
 
   type: (char) => {
     const s = get()
     const word = s.words[s.wordIndex]
-    if (s.typed.length >= word.length) return null
+    if (word === undefined || s.typed.length >= word.length) return null
 
     const now = performance.now()
     const typedChar = char.toLowerCase()
@@ -89,8 +106,10 @@ export const useTyping = create<TypingState>((set, get) => ({
 
     const streak = correct ? s.streak + 1 : 0
     const wpm = liveWpm(startedAt, now)
+    const rejected = s.strict && !correct
     set({
-      typed: s.typed + typedChar,
+      typed: rejected ? s.typed : s.typed + typedChar,
+      rejectCount: s.rejectCount + (rejected ? 1 : 0),
       startedAt,
       keystrokes: s.keystrokes + 1,
       correctKeystrokes: s.correctKeystrokes + (correct ? 1 : 0),
@@ -98,7 +117,17 @@ export const useTyping = create<TypingState>((set, get) => ({
       bestStreak: Math.max(s.bestStreak, streak),
       wpm,
     })
-    return { correct, wpm }
+    return { correct, rejected, wpm }
+  },
+
+  reject: () => {
+    const s = get()
+    set({
+      keystrokes: s.keystrokes + 1,
+      streak: 0,
+      rejectCount: s.rejectCount + 1,
+      startedAt: s.startedAt ?? performance.now(),
+    })
   },
 
   backspace: () => {
@@ -109,10 +138,10 @@ export const useTyping = create<TypingState>((set, get) => ({
   submitWord: () => {
     const s = get()
     const word = s.words[s.wordIndex]
-    if (s.typed.length < word.length) return null
+    if (word === undefined || s.typed.length < word.length) return null
 
     const words =
-      s.wordIndex + 1 > s.words.length - REFILL_THRESHOLD
+      !s.finite && s.wordIndex + 1 > s.words.length - REFILL_THRESHOLD
         ? [...s.words, ...moreWords(s.customWords, 40)]
         : s.words
     set({
@@ -132,11 +161,12 @@ export const useTyping = create<TypingState>((set, get) => ({
 
   reset: () => {
     stamps = []
-    set(initial(get().customWords))
+    const { customWords, finite } = get()
+    set(initial(customWords, finite))
   },
 
-  setCustomWords: (customWords) => {
+  setCustomWords: (customWords, { finite = false, strict = false } = {}) => {
     stamps = []
-    set({ customWords, ...initial(customWords) })
+    set({ customWords, finite, strict, ...initial(customWords, finite) })
   },
 }))

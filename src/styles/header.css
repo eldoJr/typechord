@@ -646,7 +646,7 @@
       border-color: oklch(1 0 0 / 0.14);
       background: oklch(1 0 0 / 0.07);
 
-      & .song-card__cover {
+      & .cover {
         scale: 1.04;
       }
     }
@@ -662,13 +662,12 @@
     }
   }
 
-  /* Generated cover art: a gradient in the song's color with a soft highlight. */
-  .song-card__cover {
+  /* Song cover (shared with the song details): portrait, or a gradient in the song's color with an icon. */
+  .cover {
     position: relative;
     flex: none;
     display: grid;
     place-items: center;
-    block-size: 100%;
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 0.55rem;
@@ -681,7 +680,7 @@
     transition: scale var(--duration-base) var(--ease-out-expo);
   }
   /* Portraits are head-and-shoulders, so keep the top (the face) in frame. */
-  .song-card__portrait {
+  .cover__portrait {
     position: absolute;
     inset: 0;
     inline-size: 100%;
@@ -691,7 +690,7 @@
     /* A touch of the song's color, so photos and paintings sit together. */
     filter: saturate(0.85) contrast(1.05);
   }
-  .song-card__cover:has(.song-card__portrait)::after {
+  .song-card__cover:has(.cover__portrait)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -699,12 +698,12 @@
     background: linear-gradient(to top, oklch(0.3 0.1 var(--hue) / 0.45), transparent 55%);
     box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14);
   }
-  .song-card__glyph {
+  .cover__glyph {
     color: oklch(1 0 0 / 0.85);
     filter: drop-shadow(0 0.1rem 0.25rem oklch(0 0 0 / 0.35));
   }
   /* Equalizer on the cover of the song that is playing */
-  .song-card__eq {
+  .cover__eq {
     position: absolute;
     z-index: 1;
     inset: 0;
@@ -737,6 +736,9 @@
     }
   }
 
+  .song-card__cover {
+    block-size: 100%;
+  }
   .song-card__text {
     display: grid;
     gap: 0.12rem;

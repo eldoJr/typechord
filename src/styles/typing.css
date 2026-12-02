@@ -6,7 +6,7 @@
     --deck-pad: clamp(0.9rem, 2.2vw, 1.5rem);
 
     display: grid;
-    inline-size: min(100%, 60rem);
+    inline-size: min(100%, 78rem);
     border: 1px solid var(--divider-dark);
     border-radius: var(--deck-radius);
     background: linear-gradient(to bottom, var(--panel-bg-top), var(--panel-bg));
